@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MGSA Vendor Risk &amp; Spend Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1B3A5C;--blue:#2E75B6;--purple:#5C3A7A;--teal:#0D6E6E;
+  --text:#1A1A1A;--text2:#595959;--border:#CCCCCC;
+  --bg:#F8F9FA;--bg2:#F2F2F2;
+  --rf:#F4CCCC;--rt:#A61C00;
+  --of:#FCE4D6;--ot:#C55A11;
+  --af:#FFF3CD;--at:#9C6500;
+  --gf:#D9EAD3;--gt:#1E6B3C;
+  --bf:#D6E4F0;--bt:#1B3A5C;
+  --pf:#EDE4F5;--pt:#5C3A7A;
+}
+body{font-family:Arial,Helvetica,sans-serif;font-size:14px;color:var(--text);background:#fff}
+
+/* ── HEADER ── */
+.pg-hdr{background:var(--navy);display:flex;flex-direction:column}
+.hdr-top{display:flex;justify-content:space-between;align-items:center;padding:14px 24px 0}
+.hdr-org{font-size:11px;font-weight:700;color:rgba(255,255,255,.65);letter-spacing:.1em;text-transform:uppercase}
+.hdr-ref{font-size:11px;color:rgba(255,255,255,.4);letter-spacing:.04em}
+.hdr-main{padding:12px 24px 0}
+.hdr-title{font-size:26px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.hdr-sub{font-size:13px;color:rgba(255,255,255,.65);margin-top:4px}
+
+/* ── PURE-CSS TABS ── */
+.tab-radios{display:none}
+.tab-bar{display:flex;padding:0 24px;gap:0;overflow-x:auto;margin-top:12px}
+.tab{padding:12px 20px;font-size:13px;font-weight:700;cursor:pointer;color:rgba(255,255,255,.5);border-bottom:3px solid transparent;white-space:nowrap;font-family:Arial,Helvetica,sans-serif;transition:color .15s,border-color .15s;user-select:none}
+.tab:hover{color:rgba(255,255,255,.85)}
+.panel{display:none;padding:24px}
+
+#t1:checked ~ .pg-hdr .tab[for="t1"],
+#t2:checked ~ .pg-hdr .tab[for="t2"],
+#t3:checked ~ .pg-hdr .tab[for="t3"],
+#t4:checked ~ .pg-hdr .tab[for="t4"],
+#t5:checked ~ .pg-hdr .tab[for="t5"],
+#t6:checked ~ .pg-hdr .tab[for="t6"],
+#t7:checked ~ .pg-hdr .tab[for="t7"]
+{color:#fff;border-bottom-color:rgba(255,255,255,.9)}
+
+#t1:checked ~ #p1,
+#t2:checked ~ #p2,
+#t3:checked ~ #p3,
+#t4:checked ~ #p4,
+#t5:checked ~ #p5,
+#t6:checked ~ #p6,
+#t7:checked ~ #p7
+{display:block}
+
+/* ── METRIC CARDS ── */
+.mrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px}
+.mc{background:var(--bg);border:.5px solid var(--border);border-radius:6px;padding:14px 16px}
+.ml{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px}
+.mv{font-size:24px;font-weight:700}
+.ms{font-size:11px;color:var(--text2);margin-top:3px}
+
+/* ── SECTION TITLE ── */
+.st{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--navy);margin-bottom:10px}
+
+/* ── BADGES ── */
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:3px;white-space:nowrap}
+.bc{background:var(--rf);color:var(--rt)}
+.bh{background:var(--of);color:var(--ot)}
+.bm{background:var(--af);color:var(--at)}
+.bg{background:var(--gf);color:var(--gt)}
+.bp{background:var(--bf);color:var(--bt)}
+.bpu{background:var(--pf);color:var(--pt)}
+
+/* ── TABLES ── */
+.tw{overflow-x:auto;border:.5px solid var(--border);border-radius:6px;margin-bottom:16px}
+.tw.sh{max-height:460px;overflow-y:auto}
+.dt{width:100%;border-collapse:collapse;font-size:12px}
+.dt th{background:var(--navy);color:#fff;padding:9px 10px;font-weight:700;font-size:11px;text-align:left;position:sticky;top:0;z-index:2;white-space:nowrap;letter-spacing:.05em;text-transform:uppercase}
+.dt td{padding:8px 10px;border-bottom:.5px solid var(--border);vertical-align:top}
+.dt tr:last-child td{border-bottom:none}
+.dt tr:hover td{background:var(--bg2)}
+.dt td.ctr{text-align:center;vertical-align:middle}
+.dt td.num{text-align:right;font-variant-numeric:tabular-nums;vertical-align:middle}
+.dt td.mid{vertical-align:middle}
+
+/* ── LAYOUT ── */
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.cg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.cb{background:var(--bg);border:.5px solid var(--border);border-radius:6px;padding:14px;margin-bottom:16px}
+.cb0{background:var(--bg);border:.5px solid var(--border);border-radius:6px;padding:14px;margin-bottom:0}
+
+/* ── CARDS ── */
+.card{background:#fff;border:.5px solid var(--border);border-left:4px solid;border-radius:6px;padding:12px 14px;margin-bottom:10px}
+.card:last-child{margin-bottom:0}
+.card-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px}
+.card-title{font-size:13px;font-weight:700;flex:1}
+.card-sub{font-size:12px;color:var(--text2);line-height:1.55}
+
+/* ── PROGRESS BARS ── */
+.cbar-wrap{margin-bottom:9px}
+.cbar-wrap:last-child{margin-bottom:0}
+.cbar-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px}
+.cbar{height:12px;background:var(--bg2);border-radius:3px;overflow:hidden}
+.cbar-fill{height:100%;border-radius:3px}
+
+/* ── STAT ROWS ── */
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:.5px solid var(--border);font-size:12px}
+.stat-row:last-child{border-bottom:none}
+.stat-label{color:var(--text2);flex:1;padding-right:8px}
+.stat-val{font-weight:700;text-align:right;flex-shrink:0}
+
+/* ── NOTICES ── */
+.notice{border:.5px solid;border-radius:6px;padding:11px 13px;margin-bottom:10px;font-size:12px;line-height:1.6}
+.notice:last-child{margin-bottom:0}
+.notice-r{background:var(--rf);border-color:#E24B4A;color:var(--rt)}
+.notice-a{background:var(--of);border-color:#EF9F27;color:var(--ot)}
+.notice-g{background:var(--gf);border-color:#4CAF50;color:var(--gt)}
+.notice-b{background:var(--bf);border-color:var(--blue);color:var(--bt)}
+.notice-p{background:var(--pf);border-color:var(--purple);color:var(--pt)}
+
+/* ── RAG DOTS ── */
+.rag{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle;flex-shrink:0}
+.rag-r{background:#E24B4A}
+.rag-a{background:#EF9F27}
+.rag-g{background:#4CAF50}
+.rag-b{background:#2E75B6}
+.rag-p{background:#5C3A7A}
+
+/* ── VALUE COLOURS ── */
+.v-g{color:var(--gt);font-weight:700}
+.v-a{color:var(--at);font-weight:700}
+.v-r{color:var(--rt);font-weight:700}
+.v-b{color:var(--bt);font-weight:700}
+
+/* ── ESCALATION FUNNEL ── */
+.funnel{display:flex;flex-direction:column;gap:6px}
+.funnel-tier{border-radius:4px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between}
+.funnel-label{font-size:12px;font-weight:700}
+.funnel-count{font-size:20px;font-weight:700}
+.funnel-sub{font-size:11px;opacity:.8}
+.ft-1{background:var(--rf);color:var(--rt)}
+.ft-2{background:var(--of);color:var(--ot)}
+.ft-3{background:var(--af);color:var(--at)}
+.ft-4{background:var(--gf);color:var(--gt)}
+.ft-5{background:var(--bf);color:var(--bt)}
+
+/* ── OWNER BLOCK ── */
+.owner-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.owner-card{background:#fff;border:.5px solid var(--border);border-radius:6px;border-top:3px solid;padding:11px 13px}
+.owner-tier{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text2);margin-bottom:4px}
+.owner-name{font-size:13px;font-weight:700;margin-bottom:2px}
+.owner-role{font-size:11px;color:var(--text2);margin-bottom:6px}
+
+/* ── TIMELINE ── */
+.tl{position:relative;padding-left:22px}
+.tl::before{content:'';position:absolute;left:4px;top:6px;bottom:6px;width:2px;background:var(--border)}
+.tl-item{position:relative;margin-bottom:14px;padding-bottom:14px;border-bottom:.5px solid var(--border)}
+.tl-item:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.tl-dot{position:absolute;left:-18px;top:3px;width:12px;height:12px;border-radius:50%;border:2px solid #fff}
+.tl-time{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.tl-actor{font-size:11px;color:var(--blue);font-weight:700;margin-bottom:2px}
+.tl-title{font-size:12px;font-weight:700;margin-bottom:2px}
+.tl-desc{font-size:12px;color:var(--text2);line-height:1.5}
+
+/* ── ESCALATION STATUS STRIP ── */
+.esc-strip{background:#fff;border:.5px solid var(--border);border-radius:6px;overflow:hidden}
+.esc-hdr{display:grid;grid-template-columns:90px 100px 1fr 110px 90px 90px 90px;background:var(--navy);padding:8px 10px;gap:0}
+.esc-hdr span{font-size:11px;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:.05em}
+.esc-row{display:grid;grid-template-columns:90px 100px 1fr 110px 90px 90px 90px;padding:8px 10px;border-bottom:.5px solid var(--border);font-size:12px;align-items:start;gap:0}
+.esc-row:last-child{border-bottom:none}
+.esc-row:hover{background:var(--bg2)}
+.esc-ref{font-weight:700}
+.esc-age{color:var(--text2);font-size:11px}
+.esc-desc{line-height:1.5;padding:0 8px}
+.esc-owner{font-weight:700;font-size:11px;padding-right:6px}
+.esc-stat{text-align:center}
+.esc-due{text-align:right;font-size:11px;color:var(--text2);padding-right:6px}
+.esc-pri{text-align:right}
+
+/* ── BREACH INDICATOR ── */
+.breach-pill{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;white-space:nowrap}
+.breach-r{background:var(--rt);color:#fff}
+.breach-a{background:var(--ot);color:#fff}
+.breach-g{background:var(--gt);color:#fff}
+
+/* ── ACTION ROW ── */
+.act-row{display:flex;gap:10px;padding:9px 0;border-bottom:.5px solid var(--border);font-size:12px;align-items:flex-start}
+.act-row:last-child{border-bottom:none}
+.act-ref{min-width:72px;font-weight:700;flex-shrink:0;color:var(--navy)}
+.act-body{flex:1}
+.act-title{font-weight:700;margin-bottom:2px}
+.act-desc{color:var(--text2);line-height:1.5}
+.act-meta{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+
+/* ── RACI TABLE ── */
+.raci-g{background:var(--gf);color:var(--gt);font-weight:700;text-align:center;padding:6px;border:.5px solid var(--border);font-size:11px}
+.raci-b{background:var(--bf);color:var(--bt);font-weight:700;text-align:center;padding:6px;border:.5px solid var(--border);font-size:11px}
+.raci-a{background:var(--af);color:var(--at);font-weight:700;text-align:center;padding:6px;border:.5px solid var(--border);font-size:11px}
+.raci-n{background:var(--bg2);color:var(--text2);text-align:center;padding:6px;border:.5px solid var(--border);font-size:11px}
+.raci-hdr{background:var(--navy);color:#fff;font-size:11px;font-weight:700;text-align:center;padding:8px 6px;border:.5px solid var(--border);letter-spacing:.04em;white-space:nowrap}
+.raci-lbl{background:var(--bg);font-size:12px;font-weight:700;padding:8px 10px;border:.5px solid var(--border);vertical-align:middle}
+.raci-table{width:100%;border-collapse:collapse}
+
+p.intro{font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.6}
+
+/* ── VENDOR REGISTER STRIP (9-col) ── */
+.vr-strip{background:#fff;border:.5px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:16px}
+.vr-hdr{display:grid;grid-template-columns:140px 130px 80px 90px 80px 90px 90px 90px 80px;background:var(--navy);padding:8px 10px;gap:0}
+.vr-hdr span{font-size:11px;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:.05em}
+.vr-row{display:grid;grid-template-columns:140px 130px 80px 90px 80px 90px 90px 90px 80px;padding:8px 10px;border-bottom:.5px solid var(--border);font-size:12px;align-items:center;gap:0}
+.vr-row:last-child{border-bottom:none}
+.vr-row:hover{background:var(--bg2)}
+.vr-name{font-weight:700}
+.vr-cat{font-size:11px;color:var(--text2)}
+.vr-num{text-align:right;font-variant-numeric:tabular-nums;padding-right:6px}
+.vr-ctr{text-align:center}
+
+/* ── RISK REGISTER STRIP (8-col) ── */
+.risk-strip{background:#fff;border:.5px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:16px}
+.risk-hdr{display:grid;grid-template-columns:80px 140px 100px 1fr 80px 80px 100px 90px;background:var(--navy);padding:8px 10px;gap:0}
+.risk-hdr span{font-size:11px;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:.05em}
+.risk-row{display:grid;grid-template-columns:80px 140px 100px 1fr 80px 80px 100px 90px;padding:8px 10px;border-bottom:.5px solid var(--border);font-size:12px;align-items:start;gap:0}
+.risk-row:last-child{border-bottom:none}
+.risk-row:hover{background:var(--bg2)}
+.risk-ref{font-weight:700;color:var(--navy)}
+.risk-vnd{font-weight:700;font-size:11px}
+.risk-cat{font-size:11px;color:var(--text2)}
+.risk-desc{line-height:1.5;padding:0 8px}
+.risk-lh{text-align:center}
+.risk-imp{text-align:center}
+.risk-owner{font-size:11px;font-weight:700;padding-right:4px}
+.risk-stat{text-align:right}
+
+/* ── CONTRACT STRIP (8-col) ── */
+.con-strip{background:#fff;border:.5px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:16px}
+.con-hdr{display:grid;grid-template-columns:140px 1fr 90px 90px 90px 90px 80px 90px;background:var(--navy);padding:8px 10px;gap:0}
+.con-hdr span{font-size:11px;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:.05em}
+.con-row{display:grid;grid-template-columns:140px 1fr 90px 90px 90px 90px 80px 90px;padding:8px 10px;border-bottom:.5px solid var(--border);font-size:12px;align-items:center;gap:0}
+.con-row:last-child{border-bottom:none}
+.con-row:hover{background:var(--bg2)}
+.con-name{font-weight:700}
+.con-svc{font-size:11px;color:var(--text2);padding:0 6px}
+.con-num{text-align:right;font-variant-numeric:tabular-nums;padding-right:6px}
+.con-ctr{text-align:center}
+
+/* ── PERFORMANCE STRIP (7-col) ── */
+.perf-strip{background:#fff;border:.5px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:16px}
+.perf-hdr{display:grid;grid-template-columns:140px 1fr 90px 90px 90px 80px 90px;background:var(--navy);padding:8px 10px;gap:0}
+.perf-hdr span{font-size:11px;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:.05em}
+.perf-row{display:grid;grid-template-columns:140px 1fr 90px 90px 90px 80px 90px;padding:8px 10px;border-bottom:.5px solid var(--border);font-size:12px;align-items:center;gap:0}
+.perf-row:last-child{border-bottom:none}
+.perf-row:hover{background:var(--bg2)}
+.perf-name{font-weight:700}
+.perf-svc{font-size:11px;color:var(--text2);padding:0 6px}
+.perf-num{text-align:right;font-variant-numeric:tabular-nums;padding-right:6px}
+.perf-ctr{text-align:center}
+</style>
+</head>
+<body>
+
+<input class="tab-radios" type="radio" name="tabs" id="t1" checked>
+<input class="tab-radios" type="radio" name="tabs" id="t2">
+<input class="tab-radios" type="radio" name="tabs" id="t3">
+<input class="tab-radios" type="radio" name="tabs" id="t4">
+<input class="tab-radios" type="radio" name="tabs" id="t5">
+<input class="tab-radios" type="radio" name="tabs" id="t6">
+<input class="tab-radios" type="radio" name="tabs" id="t7">
+
+<div class="pg-hdr">
+  <div class="hdr-top">
+    <div class="hdr-org">MedRetail Group South Africa</div>
+    <div class="hdr-ref">VRS-2026-006 &nbsp;|&nbsp; June 2026 &nbsp;|&nbsp; Office of the CIO, CFO &amp; CRO</div>
+  </div>
+  <div class="hdr-main">
+    <div class="hdr-title">Vendor Risk &amp; Spend Dashboard</div>
+    <div class="hdr-sub">R284M annual vendor spend &bull; 2 SLA breaches &bull; 3 critical vendor risks &bull; 8 contracts expiring &lt;6 months &bull; R18k credits receivable &bull; June 2026</div>
+  </div>
+  <div class="tab-bar">
+    <label class="tab" for="t1">Overview</label>
+    <label class="tab" for="t2">Vendor Register</label>
+    <label class="tab" for="t3">Spend Analysis</label>
+    <label class="tab" for="t4">SLA &amp; Performance</label>
+    <label class="tab" for="t5">Contract Management</label>
+    <label class="tab" for="t6">Vendor Risk Register</label>
+    <label class="tab" for="t7">Actions &amp; Governance</label>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════════
+     PANEL 1 — OVERVIEW
+═════════════════════════════════════════ -->
+<div class="panel" id="p1">
+
+  <div class="notice notice-r">
+    <strong>2 critical vendor SLA breaches &mdash; formal notices issued:</strong> Zebra Technologies (Label Print Cloud API at 87.4% vs 99.5% SLA) has caused a live P1 incident affecting 14 stores and R28k in SLA penalties. Oracle Database Cloud Support (99.1% vs 99.9% SLA) is in breach with R6k credit receivable. Both vendors have received formal breach notices per Technology Services Agreement Schedule 4.
+  </div>
+  <div class="notice notice-a" style="margin-top:10px">
+    <strong>3 critical contract renewals require immediate action:</strong> Oracle DB contract expires August 2026 &mdash; CIO renewal vs migration decision required by 10 Jul. Netstar fleet telematics expires 31 Jul &mdash; renewal notice must be issued by 25 Jun. Oracle SLA breach adds leverage for renegotiation. Combined annual value at stake: R18M.
+  </div>
+
+  <div class="mrow" style="margin-top:16px">
+    <div class="mc"><div class="ml">Total Annual Vendor Spend</div><div class="mv">R284M</div><div class="ms">All critical suppliers</div></div>
+    <div class="mc"><div class="ml">Vendors Managed (Critical)</div><div class="mv">18</div><div class="ms">Active contracts</div></div>
+    <div class="mc"><div class="ml">Vendors in SLA Breach</div><div class="mv v-r">2</div><div class="ms">Zebra &bull; Oracle</div></div>
+    <div class="mc"><div class="ml">SLA Penalties Accrued</div><div class="mv v-a">R42k</div><div class="ms">Jun MTD</div></div>
+    <div class="mc"><div class="ml">Credits Receivable</div><div class="mv v-g">R18k</div><div class="ms">2 claims raised</div></div>
+    <div class="mc"><div class="ml">Contracts Expiring &lt;6 Mo</div><div class="mv v-a">8</div><div class="ms">Action required</div></div>
+    <div class="mc"><div class="ml">Critical Vendor Risks</div><div class="mv v-r">3</div><div class="ms">Escalated to CRO</div></div>
+    <div class="mc"><div class="ml">Open Vendor Tickets</div><div class="mv v-a">14</div><div class="ms">3 escalated</div></div>
+  </div>
+
+  <div class="cg">
+    <div>
+      <div class="cb">
+        <div class="st">Vendor health RAG &mdash; critical suppliers</div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-r"></span><strong>Zebra Technologies</strong> &mdash; Label Print API</span><span class="stat-val"><span class="badge bc">P1 &bull; SLA Breach</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-r"></span><strong>Oracle</strong> &mdash; DB Cloud Support</span><span class="stat-val"><span class="badge bc">SLA Breach &bull; Exp Aug</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-a"></span><strong>Netstar</strong> &mdash; Fleet Telematics</span><span class="stat-val"><span class="badge bh">Expires 31 Jul</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-a"></span><strong>Dimension Data</strong> &mdash; Network Managed</span><span class="stat-val"><span class="badge bh">Expires Dec 2026</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-a"></span><strong>Cisco</strong> &mdash; SmartNet Support</span><span class="stat-val"><span class="badge bh">Expires Oct 2026</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-a"></span><strong>Collibra</strong> &mdash; Data Catalogue</span><span class="stat-val"><span class="badge bh">Expires Sep 2026</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-g"></span><strong>Microsoft</strong> &mdash; Azure &amp; M365</span><span class="stat-val"><span class="badge bg">Healthy</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-g"></span><strong>SAP SE</strong> &mdash; ERP AMS</span><span class="stat-val"><span class="badge bg">Healthy</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-g"></span><strong>Databricks</strong> &mdash; Analytics Platform</span><span class="stat-val"><span class="badge bg">Healthy</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-g"></span><strong>Clickatell</strong> &mdash; SMS Gateway</span><span class="stat-val"><span class="badge bg">Healthy</span></span></div>
+      </div>
+
+      <div class="cb0">
+        <div class="st">Vendor spend by category &mdash; annual (R million)</div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>ERP &amp; Core Applications</span><span style="font-weight:700">R84M (29.6%)</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:100%;background:var(--navy)"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Cloud &amp; Infrastructure</span><span style="font-weight:700">R62M (21.8%)</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:74%;background:var(--blue)"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Network Managed Services</span><span style="font-weight:700">R42M (14.8%)</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:50%;background:var(--teal)"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Analytics &amp; Data Platforms</span><span style="font-weight:700">R28M (9.9%)</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:33%;background:var(--purple)"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Security &amp; Compliance Tools</span><span style="font-weight:700">R22M (7.7%)</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:26%;background:var(--at)"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Specialist Hardware &amp; IoT</span><span style="font-weight:700">R18M (6.3%)</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:21%;background:#888"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Fleet &amp; Field Services</span><span style="font-weight:700">R14M (4.9%)</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:17%;background:#aaa"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Other (comms, access, CCTV)</span><span style="font-weight:700">R14M (4.9%)</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:17%;background:#ccc"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="cb">
+        <div class="st">Vendor issue funnel &mdash; open items by severity</div>
+        <div class="funnel">
+          <div class="funnel-tier ft-1">
+            <div><div class="funnel-label">Critical &mdash; SLA breach &bull; P1 impact</div><div class="funnel-sub">Zebra P1 &bull; Oracle DB breach</div></div>
+            <div class="funnel-count">2</div>
+          </div>
+          <div class="funnel-tier ft-2">
+            <div><div class="funnel-label">High &mdash; contract risk &bull; expiry &lt;3 months</div><div class="funnel-sub">Oracle Aug &bull; Netstar Jul</div></div>
+            <div class="funnel-count">3</div>
+          </div>
+          <div class="funnel-tier ft-3">
+            <div><div class="funnel-label">Medium &mdash; contract expiry 3&ndash;6 months</div><div class="funnel-sub">Cisco &bull; Collibra &bull; Dim Data</div></div>
+            <div class="funnel-count">3</div>
+          </div>
+          <div class="funnel-tier ft-4">
+            <div><div class="funnel-label">Vendor tickets open (all)</div><div class="funnel-sub">Support requests &amp; incidents</div></div>
+            <div class="funnel-count">14</div>
+          </div>
+          <div class="funnel-tier ft-5">
+            <div><div class="funnel-label">Credits receivable (claims raised)</div><div class="funnel-sub">SLA breach credit claims</div></div>
+            <div class="funnel-count">2</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cb0">
+        <div class="st">Vendor action calendar &mdash; next 90 days</div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-r"></span><strong>25 Jun</strong> &mdash; Netstar renewal notice &mdash; issue or risk lapse</span><span><span class="badge bc">Today</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-r"></span><strong>25 Jun</strong> &mdash; Zebra executive escalation call</span><span><span class="badge bc">Today</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-r"></span><strong>25 Jun</strong> &mdash; Zebra RCA report due from vendor</span><span><span class="badge bc">Due</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-a"></span><strong>28 Jun</strong> &mdash; AWS RDS benchmarking complete (Oracle alt)</span><span><span class="badge bh">This week</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-a"></span><strong>10 Jul</strong> &mdash; Oracle renewal vs migration CIO decision</span><span><span class="badge bh">Jul</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-a"></span><strong>31 Jul</strong> &mdash; Netstar contract renewal signed</span><span><span class="badge bh">Jul</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-b"></span><strong>Sep 2026</strong> &mdash; Collibra data catalogue renewal</span><span><span class="badge bp">Q3</span></span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-b"></span><strong>Oct 2026</strong> &mdash; Cisco SmartNet renewal</span><span><span class="badge bp">Q3</span></span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ════════════════════════════════════════
+     PANEL 2 — VENDOR REGISTER
+═════════════════════════════════════════ -->
+<div class="panel" id="p2">
+
+  <p class="intro">The Vendor Register is the authoritative record of all critical technology and services suppliers to MedRetail SA. Vendors are classified by tier (Tier 1: mission-critical, Tier 2: business-critical, Tier 3: standard) and by category. Each vendor has a named Relationship Owner (business accountability) and a Contract Manager (commercial accountability). The register is reviewed and updated quarterly by the Technology Investment Committee (TIC).</p>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">Total Registered Vendors</div><div class="mv">18</div><div class="ms">Critical tier</div></div>
+    <div class="mc"><div class="ml">Tier 1 (Mission-Critical)</div><div class="mv v-r">6</div><div class="ms">SLA breach = P1</div></div>
+    <div class="mc"><div class="ml">Tier 2 (Business-Critical)</div><div class="mv v-a">8</div><div class="ms">SLA breach = P2</div></div>
+    <div class="mc"><div class="ml">Tier 3 (Standard)</div><div class="mv">4</div><div class="ms">SLA breach = P3</div></div>
+    <div class="mc"><div class="ml">Total Annual Spend</div><div class="mv">R284M</div><div class="ms">All vendors</div></div>
+    <div class="mc"><div class="ml">Single-Source Dependencies</div><div class="mv v-r">4</div><div class="ms">No approved alternative</div></div>
+  </div>
+
+  <!-- Vendor register strip -->
+  <div class="vr-strip">
+    <div class="vr-hdr">
+      <span>Vendor</span>
+      <span>Category</span>
+      <span class="vr-ctr">Tier</span>
+      <span class="vr-num">Annual Value (R)</span>
+      <span class="vr-ctr">SLA</span>
+      <span class="vr-ctr">Expiry</span>
+      <span class="vr-ctr">Risk Rating</span>
+      <span class="vr-ctr">Single Source</span>
+      <span class="vr-ctr">Status</span>
+    </div>
+    <div class="vr-row">
+      <div class="vr-name">Microsoft</div><div class="vr-cat">Cloud / Productivity</div>
+      <div class="vr-ctr"><span class="badge bc">T1</span></div>
+      <div class="vr-num">R84M</div>
+      <div class="vr-ctr">99.9%</div><div class="vr-ctr">Jan 2028</div>
+      <div class="vr-ctr"><span class="badge bg">Low</span></div>
+      <div class="vr-ctr">N</div>
+      <div class="vr-ctr"><span class="badge bg">Healthy</span></div>
+    </div>
+    <div class="vr-row">
+      <div class="vr-name">SAP SE</div><div class="vr-cat">ERP &amp; AMS</div>
+      <div class="vr-ctr"><span class="badge bc">T1</span></div>
+      <div class="vr-num">R42M</div>
+      <div class="vr-ctr">98.0%</div><div class="vr-ctr">Jun 2028</div>
+      <div class="vr-ctr"><span class="badge bg">Low</span></div>
+      <div class="vr-ctr"><span class="v-r">Y</span></div>
+      <div class="vr-ctr"><span class="badge bg">Healthy</span></div>
+    </div>
+    <div class="vr-row">
+      <div class="vr-name">Dimension Data</div><div class="vr-cat">Network Managed Svcs</div>
+      <div class="vr-ctr"><span class="badge bc">T1</span></div>
+      <div class="vr-num">R18M</div>
+      <div class="vr-ctr">99.5%</div><div class="vr-ctr"><span class="v-a">Dec 2026</span></div>
+      <div class="vr-ctr"><span class="badge bm">Medium</span></div>
+      <div class="vr-ctr">N</div>
+      <div class="vr-ctr"><span class="badge bh">Renewal due</span></div>
+    </div>
+    <div class="vr-row">
+      <div class="vr-name">Oracle</div><div class="vr-cat">DB Cloud Support</div>
+      <div class="vr-ctr"><span class="badge bc">T1</span></div>
+      <div class="vr-num">R14M</div>
+      <div class="vr-ctr">99.9%</div><div class="vr-ctr"><span class="v-r">Aug 2026</span></div>
+      <div class="vr-ctr"><span class="badge bc">Critical</span></div>
+      <div class="vr-ctr"><span class="v-r">Y</span></div>
+      <div class="vr-ctr"><span class="badge bc">Breach + Exp</span></div>
+    </div>
+    <div class="vr-row">
+      <div class="vr-name">NCR Corporation</div><div class="vr-cat">POS Platform</div>
+      <div class="vr-ctr"><span class="badge bc">T1</span></div>
+      <div class="vr-num">R12M</div>
+      <div class="vr-ctr">99.5%</div><div class="vr-ctr">Mar 2028</div>
+      <div class="vr-ctr"><span class="badge bm">Medium</span></div>
+      <div class="vr-ctr"><span class="v-r">Y</span></div>
+      <div class="vr-ctr"><span class="badge bg">Healthy</span></div>
+    </div>
+    <div class="vr-row">
+      <div class="vr-name">Zebra Technologies</div><div class="vr-cat">Label Print &amp; Hardware</div>
+      <div class="vr-ctr"><span class="badge bc">T1</span></div>
+      <div class="vr-num">R8M</div>
+      <div class="vr-ctr">99.5%</div><div class="vr-ctr">Mar 2027</div>
+      <div class="vr-ctr"><span class="badge bc">Critical</span></div>
+      <div class="vr-ctr"><span class="v-r">Y</span></div>
+      <div class="vr-ctr"><span class="badge bc">P1 &bull; Breach</span></div>
+    </div>
+    <div class="vr-row">
+      <div class="vr-name">Databricks</div><div class="vr-cat">Analytics &amp; ML</div>
+      <div class="vr-ctr"><span class="badge bh">T2</span></div>
+      <div class="vr-num">R12M</div>
+      <div class="vr-ctr">99.5%</div><div class="vr-ctr">Mar 2027</div>
+      <div class="vr-ctr"><span class="badge bg">Low</span></div>
+      <div class="vr-ctr">N</div>
+      <div class="vr-ctr"><span class="badge bg">Healthy</span></div>
+    </div>
+    <div class="vr-row">
+      <div class="vr-name">Cisco</div><div class="vr-cat">Network Hardware / SmartNet</div>
+      <div class="vr-ctr"><span class="badge bh">T2</span></div>
+      <div class="vr-num">R6M</div>
+      <div class="vr-ctr">99.0%</div><div class="vr-ctr"><span class="v-a">Oct 2026</span></div>
+      <div class="vr-ctr"><span class="badge bm">Medium</span></div>
+      <div class="vr-ctr">N</div>
+      <div class="vr-ctr"><span class="badge bh">Renewal Q3</span></div>
+    </div>
+    <div class="vr-row">
+      <div class="vr-name">Collibra</div><div class="vr-cat">Data Catalogue</div>
+      <div class="vr-ctr"><span class="badge bh">T2</span></div>
+      <div class="vr-num">R2.4M</div>
+      <div class="vr-ctr">99.9%</div><div class="vr-ctr"><span class="v-a">Sep 2026</span></div>
+      <div class="vr-ctr"><span class="badge bm">Medium</span></div>
+      <div class="vr-ctr">N</div>
+      <div class="vr-ctr"><span class="badge bh">Renewal Q3</span></div>
+    </div>
+    <div class="vr-row">
+      <div class="vr-name">Clickatell</div><div class="vr-cat">SMS &amp; Notifications</div>
+      <div class="vr-ctr"><span class="badge bh">T2</span></div>
+      <div class="vr-num">R6M</div>
+      <div class="vr-ctr">99.0%</div><div class="vr-ctr">Nov 2027</div>
+      <div class="vr-ctr"><span class="badge bg">Low</span></div>
+      <div class="vr-ctr">N</div>
+      <div class="vr-ctr"><span class="badge bg">Healthy</span></div>
+    </div>
+    <div class="vr-row">
+      <div class="vr-name">Netstar</div><div class="vr-cat">Fleet Telematics</div>
+      <div class="vr-ctr"><span class="badge bh">T2</span></div>
+      <div class="vr-num">R4M</div>
+      <div class="vr-ctr">97.0%</div><div class="vr-ctr"><span class="v-r">Jul 2026</span></div>
+      <div class="vr-ctr"><span class="badge bh">High</span></div>
+      <div class="vr-ctr">N</div>
+      <div class="vr-ctr"><span class="badge bc">Urgent renewal</span></div>
+    </div>
+    <div class="vr-row">
+      <div class="vr-name">Axis Communications</div><div class="vr-cat">CCTV &amp; Access Control</div>
+      <div class="vr-ctr"><span class="badge bm">T3</span></div>
+      <div class="vr-num">R3M</div>
+      <div class="vr-ctr">95.0%</div><div class="vr-ctr">Feb 2027</div>
+      <div class="vr-ctr"><span class="badge bg">Low</span></div>
+      <div class="vr-ctr">N</div>
+      <div class="vr-ctr"><span class="badge bg">Healthy</span></div>
+    </div>
+    <div class="vr-row">
+      <div class="vr-name">Mimecast</div><div class="vr-cat">Email Security</div>
+      <div class="vr-ctr"><span class="badge bm">T3</span></div>
+      <div class="vr-num">R4.7M</div>
+      <div class="vr-ctr">99.5%</div><div class="vr-ctr">Mar 2027</div>
+      <div class="vr-ctr"><span class="badge bm">Medium</span></div>
+      <div class="vr-ctr">N</div>
+      <div class="vr-ctr"><span class="badge bm">Consolidation review</span></div>
+    </div>
+  </div>
+
+  <div class="cg" style="margin-bottom:0">
+    <div class="cb0">
+      <div class="st">Single-source vendor dependency risk</div>
+      <div class="notice notice-r" style="margin-bottom:8px"><strong>4 single-source vendors with no approved alternative:</strong> SAP ECC (ERP), Oracle DB (database), NCR Counterpoint (POS), and Zebra (label print). The Zebra P1 incident demonstrates the operational risk of single-source dependencies. Alternative supplier identification required for all 4 by Dec 2026.</div>
+      <div class="card" style="border-left-color:var(--rt)">
+        <div class="card-hdr"><span class="card-title">Zebra &mdash; label print API (single source, P1 impact)</span><span class="badge bc">Highest risk</span></div>
+        <div class="card-sub">No alternative label print vendor approved. CHG-8851 (v4.6.1) will add a local print fallback path, partially mitigating but not eliminating dependency. Alternative cloud label API vendor identification to commence post-incident resolution.</div>
+      </div>
+      <div class="card" style="border-left-color:var(--ot)">
+        <div class="card-hdr"><span class="card-title">Oracle &mdash; database cloud (single source, expiring Aug)</span><span class="badge bh">High risk</span></div>
+        <div class="card-sub">Oracle DB is the sole database cloud provider. AWS RDS benchmarking underway as potential alternative. CIO decision 10 Jul will determine whether MedRetail reduces this single-source dependency.</div>
+      </div>
+    </div>
+    <div class="cb0">
+      <div class="st">Vendor portfolio by tier &mdash; spend distribution</div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>Tier 1 (mission-critical &mdash; 6 vendors)</span><span style="font-weight:700">R178M (63%)</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:100%;background:var(--rt)"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>Tier 2 (business-critical &mdash; 8 vendors)</span><span style="font-weight:700">R80M (28%)</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:45%;background:var(--ot)"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>Tier 3 (standard &mdash; 4 vendors)</span><span style="font-weight:700">R26M (9%)</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:15%;background:var(--at)"></div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ════════════════════════════════════════
+     PANEL 3 — SPEND ANALYSIS
+═════════════════════════════════════════ -->
+<div class="panel" id="p3">
+
+  <p class="intro">Vendor spend is tracked monthly against contracted and budget values. All payments above R100k are subject to CFO approval. Vendor spend reports are produced monthly by Finance and reconciled against purchase orders, invoices, and contract schedules. Variances above 10% from budget trigger a mandatory explanation to the TIC. Spend concentration risk (single vendor &gt;30% of total) is monitored quarterly by the CRO.</p>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">Total Annual Vendor Spend</div><div class="mv">R284M</div><div class="ms">Contracted value</div></div>
+    <div class="mc"><div class="ml">YTD Spend (Jun)</div><div class="mv">R142M</div><div class="ms">50% of annual</div></div>
+    <div class="mc"><div class="ml">Largest Single Vendor</div><div class="mv v-a">R84M</div><div class="ms">Microsoft (30%)</div></div>
+    <div class="mc"><div class="ml">Top 3 Vendors</div><div class="mv v-a">63%</div><div class="ms">Concentration risk</div></div>
+    <div class="mc"><div class="ml">Unbudgeted Spend MTD</div><div class="mv v-a">R0.8M</div><div class="ms">Emergency &amp; callouts</div></div>
+    <div class="mc"><div class="ml">Credits / Rebates YTD</div><div class="mv v-g">R0.4M</div><div class="ms">Volume discounts</div></div>
+  </div>
+
+  <!-- Top vendor spend table -->
+  <div class="cb">
+    <div class="st">Vendor spend ranking &mdash; annual contracted value</div>
+    <div class="tw sh" style="margin-bottom:0">
+      <table class="dt">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Vendor</th>
+            <th>Category</th>
+            <th class="num">Annual Value (R)</th>
+            <th class="num">% of Total</th>
+            <th class="num">YTD Actual (R)</th>
+            <th class="num">YTD vs Budget</th>
+            <th class="ctr">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="ctr">1</td><td class="mid"><strong>Microsoft</strong></td><td class="mid">Cloud / Productivity</td><td class="num">R84M</td><td class="num">29.6%</td><td class="num v-g">R42M</td><td class="num v-a">+R2.1M</td><td class="ctr"><span class="badge bh">Over (cloud)</span></td></tr>
+          <tr><td class="ctr">2</td><td class="mid"><strong>SAP SE</strong></td><td class="mid">ERP &amp; AMS</td><td class="num">R42M</td><td class="num">14.8%</td><td class="num v-g">R21M</td><td class="num v-a">+R0.3M</td><td class="ctr"><span class="badge bm">On plan</span></td></tr>
+          <tr><td class="ctr">3</td><td class="mid"><strong>Dimension Data</strong></td><td class="mid">Network Managed</td><td class="num">R18M</td><td class="num">6.3%</td><td class="num v-g">R9M</td><td class="num v-g">-R0.2M</td><td class="ctr"><span class="badge bg">Under</span></td></tr>
+          <tr><td class="ctr">4</td><td class="mid"><strong>Oracle</strong></td><td class="mid">DB Cloud Support</td><td class="num">R14M</td><td class="num">4.9%</td><td class="num v-g">R7M</td><td class="num v-g">R0</td><td class="ctr"><span class="badge bm">On plan</span></td></tr>
+          <tr><td class="ctr">5</td><td class="mid"><strong>Databricks</strong></td><td class="mid">Analytics / ML</td><td class="num">R12M</td><td class="num">4.2%</td><td class="num v-r">R7.3M</td><td class="num v-r">+R1.3M</td><td class="ctr"><span class="badge bc">Over (DBU)</span></td></tr>
+          <tr><td class="ctr">6</td><td class="mid"><strong>NCR Corporation</strong></td><td class="mid">POS Platform</td><td class="num">R12M</td><td class="num">4.2%</td><td class="num v-g">R6M</td><td class="num v-g">R0</td><td class="ctr"><span class="badge bm">On plan</span></td></tr>
+          <tr><td class="ctr">7</td><td class="mid"><strong>Zebra Technologies</strong></td><td class="mid">Label Print &amp; HW</td><td class="num">R8M</td><td class="num">2.8%</td><td class="num v-g">R4M</td><td class="num v-a">+R0.2M</td><td class="ctr"><span class="badge bc">Breach + claim</span></td></tr>
+          <tr><td class="ctr">8</td><td class="mid"><strong>Cisco</strong></td><td class="mid">Network / SmartNet</td><td class="num">R6M</td><td class="num">2.1%</td><td class="num v-g">R3M</td><td class="num v-g">R0</td><td class="ctr"><span class="badge bm">On plan</span></td></tr>
+          <tr><td class="ctr">9</td><td class="mid"><strong>Clickatell</strong></td><td class="mid">SMS Gateway</td><td class="num">R6M</td><td class="num">2.1%</td><td class="num v-g">R3M</td><td class="num v-g">R0</td><td class="ctr"><span class="badge bm">On plan</span></td></tr>
+          <tr><td class="ctr">10</td><td class="mid"><strong>Mimecast</strong></td><td class="mid">Email Security</td><td class="num">R4.7M</td><td class="num">1.7%</td><td class="num v-g">R2.35M</td><td class="num v-g">R0</td><td class="ctr"><span class="badge bm">On plan</span></td></tr>
+          <tr><td class="ctr">11</td><td class="mid"><strong>Netstar</strong></td><td class="mid">Fleet Telematics</td><td class="num">R4M</td><td class="num">1.4%</td><td class="num v-g">R2M</td><td class="num v-g">R0</td><td class="ctr"><span class="badge bc">Urgent renewal</span></td></tr>
+          <tr><td class="ctr">12</td><td class="mid"><strong>Axis Communications</strong></td><td class="mid">CCTV &amp; Access</td><td class="num">R3M</td><td class="num">1.1%</td><td class="num v-g">R1.5M</td><td class="num v-g">R0</td><td class="ctr"><span class="badge bm">On plan</span></td></tr>
+          <tr><td class="ctr">13</td><td class="mid"><strong>Collibra</strong></td><td class="mid">Data Catalogue</td><td class="num">R2.4M</td><td class="num">0.8%</td><td class="num v-g">R1.2M</td><td class="num v-g">R0</td><td class="ctr"><span class="badge bh">Renewal Q3</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="cg" style="margin-bottom:0">
+    <div class="cb0">
+      <div class="st">Spend concentration analysis</div>
+      <div class="notice notice-a">Top 3 vendors (Microsoft, SAP, Dimension Data) account for 51% of total vendor spend (R145M of R284M). Microsoft alone is 30%. This represents high concentration risk &mdash; a contract dispute or service failure with Microsoft would have severe operational impact.</div>
+      <div class="stat-row" style="margin-top:10px"><span class="stat-label">Microsoft (rank 1)</span><span class="stat-val v-a">R84M &mdash; 30%</span></div>
+      <div class="stat-row"><span class="stat-label">SAP SE (rank 2)</span><span class="stat-val">R42M &mdash; 15%</span></div>
+      <div class="stat-row"><span class="stat-label">Dimension Data (rank 3)</span><span class="stat-val">R18M &mdash; 6%</span></div>
+      <div class="stat-row"><span class="stat-label">Top 3 combined</span><span class="stat-val v-a">R144M &mdash; 51%</span></div>
+      <div class="stat-row"><span class="stat-label">Top 5 combined</span><span class="stat-val v-a">R170M &mdash; 60%</span></div>
+      <div class="stat-row"><span class="stat-label">Remaining 13 vendors</span><span class="stat-val">R114M &mdash; 40%</span></div>
+    </div>
+    <div class="cb0">
+      <div class="st">Unbudgeted &amp; variance spend &mdash; June 2026</div>
+      <div class="act-row">
+        <div class="act-ref">SPD-01</div>
+        <div class="act-body">
+          <div class="act-title">Zebra Technologies &mdash; emergency callout fees</div>
+          <div class="act-desc">3 emergency support callouts during P1 label print incident. R220k unbudgeted. Claim against vendor SLA breach credit pending. Callout fees will be offset against R12k credit claim raised under contract Schedule 4.</div>
+          <div class="act-meta"><span class="badge bc">Unbudgeted</span><span class="v-r">R220k</span></div>
+        </div>
+      </div>
+      <div class="act-row">
+        <div class="act-ref">SPD-02</div>
+        <div class="act-body">
+          <div class="act-title">Microsoft Azure &mdash; cloud overspend (Databricks + Synapse)</div>
+          <div class="act-desc">YTD Azure overspend of R2.1M driven by idle Databricks cluster consumption and Synapse running 24/7. Not a vendor pricing issue &mdash; own consumption above budget. Optimisation plan active (OPT-CLD-01, 02).</div>
+          <div class="act-meta"><span class="badge bh">Variance</span><span class="v-a">+R2.1M YTD</span></div>
+        </div>
+      </div>
+      <div class="act-row">
+        <div class="act-ref">SPD-03</div>
+        <div class="act-body">
+          <div class="act-title">SAP basis contractor &mdash; clinical emergency extension</div>
+          <div class="act-desc">SAP basis contractor extended 60 days to support clinical dispensing system emergency (INC-20640). R180k unbudgeted. Charged against emergency change cost pool. Will end once CHG-8851 clinical upgrade completes.</div>
+          <div class="act-meta"><span class="badge bh">Unbudgeted</span><span class="v-a">R180k</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ════════════════════════════════════════
+     PANEL 4 — SLA & PERFORMANCE
+═════════════════════════════════════════ -->
+<div class="panel" id="p4">
+
+  <p class="intro">Vendor SLA performance is monitored monthly against contracted availability and response time targets. All Tier 1 and Tier 2 contracts include SLA schedules with defined breach thresholds, penalty calculations, and credit mechanisms. Breach notifications must be issued within 5 business days of month end. Credits are claimed in the following billing cycle. Persistent breach (3 consecutive months) triggers a vendor review meeting and potential remediation plan requirement.</p>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">Vendors Monitored</div><div class="mv">14</div><div class="ms">T1 &amp; T2 with SLA</div></div>
+    <div class="mc"><div class="ml">Vendors in Breach (Jun)</div><div class="mv v-r">2</div><div class="ms">Zebra &bull; Oracle</div></div>
+    <div class="mc"><div class="ml">Vendors Near Miss</div><div class="mv v-a">1</div><div class="ms">Dimension Data 99.7%</div></div>
+    <div class="mc"><div class="ml">SLA Penalties (Jun)</div><div class="mv v-a">R42k</div><div class="ms">Accrued this month</div></div>
+    <div class="mc"><div class="ml">Credits Receivable</div><div class="mv v-g">R18k</div><div class="ms">2 claims raised</div></div>
+    <div class="mc"><div class="ml">Open Vendor Tickets</div><div class="mv v-a">14</div><div class="ms">Support requests</div></div>
+    <div class="mc"><div class="ml">Escalated Tickets</div><div class="mv v-r">3</div><div class="ms">Account manager level</div></div>
+    <div class="mc"><div class="ml">Avg Vendor Response SLA</div><div class="mv v-g">94%</div><div class="ms">P1 within target</div></div>
+  </div>
+
+  <!-- Performance strip -->
+  <div class="perf-strip">
+    <div class="perf-hdr">
+      <span>Vendor</span>
+      <span>Service</span>
+      <span class="perf-num">SLA Target</span>
+      <span class="perf-num">Jun Actual</span>
+      <span class="perf-num">YTD Avg</span>
+      <span class="perf-ctr">Credit (R)</span>
+      <span class="perf-ctr">Status</span>
+    </div>
+    <div class="perf-row">
+      <div class="perf-name">Microsoft</div><div class="perf-svc">Azure IaaS &amp; M365</div>
+      <div class="perf-num">99.9%</div><div class="perf-num v-g">99.98%</div><div class="perf-num v-g">99.97%</div>
+      <div class="perf-ctr">&mdash;</div><div class="perf-ctr"><span class="badge bg">Met</span></div>
+    </div>
+    <div class="perf-row">
+      <div class="perf-name">SAP SE</div><div class="perf-svc">ERP AMS &amp; support</div>
+      <div class="perf-num">98.0%</div><div class="perf-num v-g">98.9%</div><div class="perf-num v-g">98.7%</div>
+      <div class="perf-ctr">&mdash;</div><div class="perf-ctr"><span class="badge bg">Met</span></div>
+    </div>
+    <div class="perf-row">
+      <div class="perf-name">Dimension Data</div><div class="perf-svc">Network managed services</div>
+      <div class="perf-num">99.5%</div><div class="perf-num v-g">99.7%</div><div class="perf-num v-g">99.6%</div>
+      <div class="perf-ctr">&mdash;</div><div class="perf-ctr"><span class="badge bg">Met</span></div>
+    </div>
+    <div class="perf-row">
+      <div class="perf-name">Oracle</div><div class="perf-svc">DB Cloud Support (OCI)</div>
+      <div class="perf-num">99.9%</div><div class="perf-num v-r">99.1%</div><div class="perf-num v-a">99.4%</div>
+      <div class="perf-ctr v-g">R6k</div><div class="perf-ctr"><span class="badge bc">Breach</span></div>
+    </div>
+    <div class="perf-row">
+      <div class="perf-name">NCR Corporation</div><div class="perf-svc">POS platform support</div>
+      <div class="perf-num">99.5%</div><div class="perf-num v-g">99.8%</div><div class="perf-num v-g">99.7%</div>
+      <div class="perf-ctr">&mdash;</div><div class="perf-ctr"><span class="badge bg">Met</span></div>
+    </div>
+    <div class="perf-row">
+      <div class="perf-name">Zebra Technologies</div><div class="perf-svc">Label Print Cloud API</div>
+      <div class="perf-num">99.5%</div><div class="perf-num v-r">87.4%</div><div class="perf-num v-r">91.2%</div>
+      <div class="perf-ctr v-g">R12k</div><div class="perf-ctr"><span class="badge bc">Breach</span></div>
+    </div>
+    <div class="perf-row">
+      <div class="perf-name">Databricks</div><div class="perf-svc">Analytics platform</div>
+      <div class="perf-num">99.5%</div><div class="perf-num v-g">99.4%</div><div class="perf-num v-g">99.6%</div>
+      <div class="perf-ctr">&mdash;</div><div class="perf-ctr"><span class="badge bm">Near miss</span></div>
+    </div>
+    <div class="perf-row">
+      <div class="perf-name">Clickatell</div><div class="perf-svc">SMS &amp; notification gateway</div>
+      <div class="perf-num">99.0%</div><div class="perf-num v-g">99.4%</div><div class="perf-num v-g">99.3%</div>
+      <div class="perf-ctr">&mdash;</div><div class="perf-ctr"><span class="badge bg">Met</span></div>
+    </div>
+    <div class="perf-row">
+      <div class="perf-name">Netstar</div><div class="perf-svc">Fleet telematics</div>
+      <div class="perf-num">97.0%</div><div class="perf-num v-g">98.2%</div><div class="perf-num v-g">98.0%</div>
+      <div class="perf-ctr">&mdash;</div><div class="perf-ctr"><span class="badge bg">Met</span></div>
+    </div>
+    <div class="perf-row">
+      <div class="perf-name">Axis Communications</div><div class="perf-svc">CCTV &amp; access control</div>
+      <div class="perf-num">95.0%</div><div class="perf-num v-g">96.1%</div><div class="perf-num v-g">96.4%</div>
+      <div class="perf-ctr">&mdash;</div><div class="perf-ctr"><span class="badge bg">Met</span></div>
+    </div>
+  </div>
+
+  <!-- SLA breach details -->
+  <div class="cg" style="margin-bottom:0">
+    <div class="cb0">
+      <div class="st">Zebra Technologies &mdash; SLA breach deep-dive</div>
+      <div class="notice notice-r">Label Print Cloud API availability Jun 2026: <strong>87.4%</strong> vs 99.5% SLA target. Gap of 12.1pp &mdash; largest single-month vendor SLA breach on record at MedRetail SA. Formal breach notice issued 21 Jun 2026 per TSA Schedule 4.</div>
+      <div class="stat-row" style="margin-top:10px"><span class="stat-label">Contracted SLA</span><span class="stat-val">99.5% availability</span></div>
+      <div class="stat-row"><span class="stat-label">June 2026 actual</span><span class="stat-val v-r">87.4%</span></div>
+      <div class="stat-row"><span class="stat-label">SLA gap</span><span class="stat-val v-r">12.1pp breach</span></div>
+      <div class="stat-row"><span class="stat-label">Downtime (June)</span><span class="stat-val v-r">93.5 hours</span></div>
+      <div class="stat-row"><span class="stat-label">May 2026 actual</span><span class="stat-val v-r">94.1%</span></div>
+      <div class="stat-row"><span class="stat-label">Consecutive breach months</span><span class="stat-val v-r">2 months</span></div>
+      <div class="stat-row"><span class="stat-label">Credit claim raised</span><span class="stat-val v-g">R12k (Schedule 4)</span></div>
+      <div class="stat-row"><span class="stat-label">Internal SLA penalty accrued</span><span class="stat-val v-a">R28k (Clinical)</span></div>
+      <div class="stat-row"><span class="stat-label">Executive escalation</span><span class="stat-val v-r">Call scheduled 25 Jun</span></div>
+      <div class="stat-row"><span class="stat-label">Root cause report required</span><span class="stat-val">25 Jun 2026</span></div>
+    </div>
+    <div class="cb0">
+      <div class="st">Vendor ticket ageing &mdash; June 2026</div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>0&ndash;3 days</span><span style="font-weight:700">6 tickets</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:100%;background:var(--gt)"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>4&ndash;7 days</span><span style="font-weight:700">4 tickets</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:67%;background:var(--blue)"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>8&ndash;14 days</span><span style="font-weight:700">3 tickets</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:50%;background:var(--at)"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>15&ndash;30 days</span><span class="v-a">1 ticket</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:17%;background:var(--ot)"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>&gt;30 days</span><span class="v-r">0 tickets</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:0%;background:var(--rt)"></div></div>
+      </div>
+      <div style="height:12px"></div>
+      <div class="st">Tickets by vendor (open)</div>
+      <div class="stat-row"><span class="stat-label">Zebra Technologies</span><span class="stat-val v-r">3 (escalated)</span></div>
+      <div class="stat-row"><span class="stat-label">Oracle</span><span class="stat-val v-a">2 (escalated)</span></div>
+      <div class="stat-row"><span class="stat-label">SAP SE</span><span class="stat-val">4</span></div>
+      <div class="stat-row"><span class="stat-label">Microsoft</span><span class="stat-val">1 (escalated)</span></div>
+      <div class="stat-row"><span class="stat-label">Clickatell</span><span class="stat-val">2</span></div>
+      <div class="stat-row"><span class="stat-label">All others</span><span class="stat-val">2</span></div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ════════════════════════════════════════
+     PANEL 5 — CONTRACT MANAGEMENT
+═════════════════════════════════════════ -->
+<div class="panel" id="p5">
+
+  <p class="intro">Contract management tracks all critical vendor agreements through their lifecycle from award to renewal or termination. Contracts expiring within 6 months require a renewal plan to be in place. Contracts above R5M p.a. require Technology Investment Committee (TIC) approval to renew. Contracts above R10M p.a. require Board notification. The Contract Manager is responsible for initiating renewal 90 days before expiry to allow for notice period obligations.</p>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">Active Contracts</div><div class="mv">18</div><div class="ms">In scope</div></div>
+    <div class="mc"><div class="ml">Expiring &lt;3 Months</div><div class="mv v-r">2</div><div class="ms">Oracle &bull; Netstar</div></div>
+    <div class="mc"><div class="ml">Expiring 3&ndash;6 Months</div><div class="mv v-a">3</div><div class="ms">Cisco &bull; Collibra &bull; Dim Data</div></div>
+    <div class="mc"><div class="ml">Under Renegotiation</div><div class="mv v-a">3</div><div class="ms">Oracle &bull; Netstar &bull; Zebra</div></div>
+    <div class="mc"><div class="ml">Pending RFP</div><div class="mv">1</div><div class="ms">Dimension Data (Dec)</div></div>
+    <div class="mc"><div class="ml">Contracts TIC Approval Req.</div><div class="mv v-a">2</div><div class="ms">Oracle &bull; Dim Data (&gt;R5M)</div></div>
+  </div>
+
+  <!-- Contract strip -->
+  <div class="con-strip">
+    <div class="con-hdr">
+      <span>Vendor</span>
+      <span>Service</span>
+      <span class="con-num">Annual Value (R)</span>
+      <span class="con-ctr">Start</span>
+      <span class="con-ctr">Expiry</span>
+      <span class="con-ctr">Notice (days)</span>
+      <span class="con-ctr">TIC Required</span>
+      <span class="con-ctr">Status</span>
+    </div>
+    <div class="con-row">
+      <div class="con-name">Netstar</div><div class="con-svc">Fleet telematics</div>
+      <div class="con-num">R4M</div><div class="con-ctr">Aug 2025</div>
+      <div class="con-ctr"><strong class="v-r">31 Jul 2026</strong></div>
+      <div class="con-ctr">60 days</div><div class="con-ctr">N</div>
+      <div class="con-ctr"><span class="badge bc">Notice due 25 Jun</span></div>
+    </div>
+    <div class="con-row">
+      <div class="con-name">Oracle</div><div class="con-svc">DB Cloud Support (OCI)</div>
+      <div class="con-num">R14M</div><div class="con-ctr">Aug 2024</div>
+      <div class="con-ctr"><strong class="v-r">Aug 2026</strong></div>
+      <div class="con-ctr">90 days</div><div class="con-ctr">Y</div>
+      <div class="con-ctr"><span class="badge bc">Decision 10 Jul</span></div>
+    </div>
+    <div class="con-row">
+      <div class="con-name">Collibra</div><div class="con-svc">Data catalogue</div>
+      <div class="con-num">R2.4M</div><div class="con-ctr">Sep 2025</div>
+      <div class="con-ctr"><strong class="v-a">Sep 2026</strong></div>
+      <div class="con-ctr">60 days</div><div class="con-ctr">N</div>
+      <div class="con-ctr"><span class="badge bh">Renewal Jul</span></div>
+    </div>
+    <div class="con-row">
+      <div class="con-name">Cisco</div><div class="con-svc">SmartNet support</div>
+      <div class="con-num">R6M</div><div class="con-ctr">Oct 2025</div>
+      <div class="con-ctr"><strong class="v-a">Oct 2026</strong></div>
+      <div class="con-ctr">60 days</div><div class="con-ctr">N</div>
+      <div class="con-ctr"><span class="badge bh">Renewal Aug</span></div>
+    </div>
+    <div class="con-row">
+      <div class="con-name">Dimension Data</div><div class="con-svc">Network managed services</div>
+      <div class="con-num">R18M</div><div class="con-ctr">Dec 2023</div>
+      <div class="con-ctr"><strong class="v-a">Dec 2026</strong></div>
+      <div class="con-ctr">90 days</div><div class="con-ctr">Y</div>
+      <div class="con-ctr"><span class="badge bm">RFP Oct 2026</span></div>
+    </div>
+    <div class="con-row">
+      <div class="con-name">Zebra Technologies</div><div class="con-svc">Label print cloud API</div>
+      <div class="con-num">R8M</div><div class="con-ctr">Mar 2025</div>
+      <div class="con-ctr">Mar 2027</div>
+      <div class="con-ctr">90 days</div><div class="con-ctr">N</div>
+      <div class="con-ctr"><span class="badge bc">Breach review</span></div>
+    </div>
+    <div class="con-row">
+      <div class="con-name">Microsoft</div><div class="con-svc">Azure IaaS, M365, Power BI</div>
+      <div class="con-num">R84M</div><div class="con-ctr">Jan 2026</div>
+      <div class="con-ctr">Jan 2028</div>
+      <div class="con-ctr">180 days</div><div class="con-ctr">Board</div>
+      <div class="con-ctr"><span class="badge bg">Active</span></div>
+    </div>
+    <div class="con-row">
+      <div class="con-name">SAP SE</div><div class="con-svc">ERP AMS &amp; licences</div>
+      <div class="con-num">R42M</div><div class="con-ctr">Jun 2026</div>
+      <div class="con-ctr">Jun 2028</div>
+      <div class="con-ctr">180 days</div><div class="con-ctr">Board</div>
+      <div class="con-ctr"><span class="badge bg">Active</span></div>
+    </div>
+    <div class="con-row">
+      <div class="con-name">NCR Corporation</div><div class="con-svc">POS platform &amp; support</div>
+      <div class="con-num">R12M</div><div class="con-ctr">Mar 2026</div>
+      <div class="con-ctr">Mar 2028</div>
+      <div class="con-ctr">120 days</div><div class="con-ctr">Y</div>
+      <div class="con-ctr"><span class="badge bg">Active</span></div>
+    </div>
+    <div class="con-row">
+      <div class="con-name">Databricks</div><div class="con-svc">Analytics &amp; ML platform</div>
+      <div class="con-num">R12M</div><div class="con-ctr">Mar 2025</div>
+      <div class="con-ctr">Mar 2027</div>
+      <div class="con-ctr">90 days</div><div class="con-ctr">Y</div>
+      <div class="con-ctr"><span class="badge bg">Active</span></div>
+    </div>
+    <div class="con-row">
+      <div class="con-name">Clickatell</div><div class="con-svc">SMS &amp; notification gateway</div>
+      <div class="con-num">R6M</div><div class="con-ctr">Nov 2025</div>
+      <div class="con-ctr">Nov 2027</div>
+      <div class="con-ctr">60 days</div><div class="con-ctr">N</div>
+      <div class="con-ctr"><span class="badge bg">Active</span></div>
+    </div>
+  </div>
+
+  <div class="cg" style="margin-bottom:0">
+    <div class="cb0">
+      <div class="st">Critical renewal decisions &mdash; June / July 2026</div>
+      <div class="card" style="border-left-color:var(--rt)">
+        <div class="card-hdr"><span class="card-title">Netstar &mdash; 60-day notice must be issued by 25 Jun 2026</span><span class="badge bc">Today</span></div>
+        <div class="card-sub">Fleet telematics contract expires 31 Jul 2026. To avoid automatic lapse (and loss of tracking for 312 delivery vehicles), 60-day notice of renewal intent must be issued by today (25 Jun). SDM A. van Wyk to issue notice and initiate 12-month extension at 3% price increase. Legal to review updated T&Cs. Signed renewal target: 15 Jul.</div>
+      </div>
+      <div class="card" style="border-left-color:var(--rt)">
+        <div class="card-hdr"><span class="card-title">Oracle &mdash; renewal vs AWS RDS migration decision by 10 Jul</span><span class="badge bc">Critical</span></div>
+        <div class="card-sub">Contract expires Aug 2026. AWS RDS benchmarking completes 28 Jun. CIO to present options to CFO by 30 Jun: (A) Oracle renewal at R14M p.a. +5% (~R14.7M), (B) AWS RDS migration at ~R9M p.a. (R1.8M one-off migration). Oracle SLA breach adds negotiation leverage. TIC decision required 10 Jul. Board notification needed if option B selected.</div>
+      </div>
+      <div class="card" style="border-left-color:var(--ot)">
+        <div class="card-hdr"><span class="card-title">Dimension Data &mdash; RFP to commence Oct 2026 (Dec expiry)</span><span class="badge bh">Plan now</span></div>
+        <div class="card-sub">R18M p.a. network managed services. Contract expires Dec 2026. 90-day notice clause means RFP must be issued by Oct 2026 to allow competitive process. CIO to approve RFP scope by 31 Aug. Potential saving: R2M p.a. through competitive tension or renegotiation.</div>
+      </div>
+    </div>
+    <div class="cb0">
+      <div class="st">Contract renewal timeline &mdash; H2 2026</div>
+      <div class="tl">
+        <div class="tl-item">
+          <div class="tl-dot" style="background:var(--rt)"></div>
+          <div class="tl-time">25 Jun 2026</div>
+          <div class="tl-actor">A. van Wyk / Legal</div>
+          <div class="tl-title">Netstar &mdash; 60-day renewal notice issued</div>
+          <div class="tl-desc">Notice required today. 12-month extension at 3% increase. Signed renewal by 15 Jul.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="background:var(--rt)"></div>
+          <div class="tl-time">10 Jul 2026</div>
+          <div class="tl-actor">CIO / CFO</div>
+          <div class="tl-title">Oracle &mdash; renewal vs migration decision</div>
+          <div class="tl-desc">AWS benchmarking complete 28 Jun. Options paper to TIC. Board notification if migration selected.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="background:var(--ot)"></div>
+          <div class="tl-time">Aug 2026</div>
+          <div class="tl-actor">CIO / Procurement</div>
+          <div class="tl-title">Cisco SmartNet &mdash; renewal paperwork</div>
+          <div class="tl-desc">60-day notice to renew by Aug. Renewal scope changes after DC1 switch replacement (CAP-011) if approved at Sep Board.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="background:var(--ot)"></div>
+          <div class="tl-time">Jul 2026</div>
+          <div class="tl-actor">CDO / Procurement</div>
+          <div class="tl-title">Collibra &mdash; data catalogue renewal</div>
+          <div class="tl-desc">R2.4M p.a. Scope to expand for Phase 2 catalogue (3 000 assets). Renewal meeting to be set Jul. Phase 2 expansion to be included in new terms.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="background:var(--blue)"></div>
+          <div class="tl-time">Oct 2026</div>
+          <div class="tl-actor">CIO / Procurement</div>
+          <div class="tl-title">Dimension Data &mdash; RFP issued</div>
+          <div class="tl-desc">R18M network managed services. RFP to 3 approved vendors. Evaluation Oct&ndash;Nov. Award Dec 2026. Target saving: R2M p.a.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ════════════════════════════════════════
+     PANEL 6 — VENDOR RISK REGISTER
+═════════════════════════════════════════ -->
+<div class="panel" id="p6">
+
+  <p class="intro">The Vendor Risk Register identifies, assesses, and tracks all material risks arising from the Group&rsquo;s vendor relationships. Risks are scored by likelihood and impact using the Group ERM matrix and classified Critical, High, Medium, or Low. Critical vendor risks are reported to the Board Audit and Risk Committee (ARC) quarterly. The CRO chairs the quarterly Vendor Risk Review with the CIO, CFO, and SDM.</p>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">Open Vendor Risks</div><div class="mv">12</div><div class="ms">All categories</div></div>
+    <div class="mc"><div class="ml">Critical Risks</div><div class="mv v-r">3</div><div class="ms">CRO escalated</div></div>
+    <div class="mc"><div class="ml">High Risks</div><div class="mv v-a">4</div><div class="ms">Owner assigned</div></div>
+    <div class="mc"><div class="ml">Medium Risks</div><div class="mv">5</div><div class="ms">Monitored</div></div>
+    <div class="mc"><div class="ml">Risks Closed MTD</div><div class="mv v-g">1</div><div class="ms">Mitigated</div></div>
+    <div class="mc"><div class="ml">Next Vendor Risk Review</div><div class="mv">Sep 2026</div><div class="ms">Quarterly (CRO)</div></div>
+  </div>
+
+  <!-- Risk register strip -->
+  <div class="risk-strip">
+    <div class="risk-hdr">
+      <span>Risk ID</span>
+      <span>Vendor</span>
+      <span>Category</span>
+      <span>Risk Description</span>
+      <span class="risk-lh">Likelihood</span>
+      <span class="risk-imp">Impact</span>
+      <span>Owner</span>
+      <span class="risk-stat">Status</span>
+    </div>
+    <!-- Critical -->
+    <div class="risk-row">
+      <div class="risk-ref">VNR-001</div>
+      <div class="risk-vnd">Zebra Technologies</div>
+      <div class="risk-cat">SLA / Operational</div>
+      <div class="risk-desc">Zebra Label API as single source with persistent SLA breach. 2nd consecutive breach month. No alternative print path until CHG-8851 deploys 28 Jun. P1 impact to clinical dispensing in 14 stores.</div>
+      <div class="risk-lh"><span class="breach-pill breach-r">High</span></div>
+      <div class="risk-imp"><span class="breach-pill breach-r">High</span></div>
+      <div class="risk-owner">CTO / SDM</div>
+      <div class="risk-stat"><span class="badge bh">In Progress</span></div>
+    </div>
+    <div class="risk-row">
+      <div class="risk-ref">VNR-002</div>
+      <div class="risk-vnd">Oracle</div>
+      <div class="risk-cat">Contract / Continuity</div>
+      <div class="risk-desc">Oracle DB contract expires Aug 2026 with no signed renewal. Only database cloud provider (single source). SLA breach on record. Gap between contract expiry and migration completion would create service continuity risk for all ERP and clinical applications.</div>
+      <div class="risk-lh"><span class="breach-pill breach-r">High</span></div>
+      <div class="risk-imp"><span class="breach-pill breach-r">High</span></div>
+      <div class="risk-owner">CIO / CFO</div>
+      <div class="risk-stat"><span class="badge bh">In Progress</span></div>
+    </div>
+    <div class="risk-row">
+      <div class="risk-ref">VNR-003</div>
+      <div class="risk-vnd">Netstar</div>
+      <div class="risk-cat">Contract / Continuity</div>
+      <div class="risk-desc">Fleet telematics contract expires 31 Jul 2026 &mdash; 60-day notice must be issued by 25 Jun. Failure to issue notice causes contract lapse and loss of tracking capability for 312 delivery vehicles. Last-mile fulfilment would be impacted.</div>
+      <div class="risk-lh"><span class="breach-pill breach-r">High</span></div>
+      <div class="risk-imp"><span class="breach-pill breach-a">Medium</span></div>
+      <div class="risk-owner">A. van Wyk</div>
+      <div class="risk-stat"><span class="badge bc">Due Today</span></div>
+    </div>
+    <!-- High -->
+    <div class="risk-row">
+      <div class="risk-ref">VNR-004</div>
+      <div class="risk-vnd">Microsoft</div>
+      <div class="risk-cat">Concentration</div>
+      <div class="risk-desc">Microsoft represents 30% of total vendor spend (R84M p.a.). Azure cloud overspend is 14% above budget. Excessive spend concentration with a single cloud provider creates both financial and operational concentration risk.</div>
+      <div class="risk-lh"><span class="breach-pill breach-a">Medium</span></div>
+      <div class="risk-imp"><span class="breach-pill breach-r">High</span></div>
+      <div class="risk-owner">CIO / CDO</div>
+      <div class="risk-stat"><span class="badge bm">Monitored</span></div>
+    </div>
+    <div class="risk-row">
+      <div class="risk-ref">VNR-005</div>
+      <div class="risk-vnd">SAP SE</div>
+      <div class="risk-cat">EoL / Migration</div>
+      <div class="risk-desc">SAP ECC 6.0 mainstream maintenance ends 2027. Extended maintenance (at premium cost) to 2030 is available. S/4HANA migration feasibility (CAP-009) must complete by Sep 2026 to allow FY2027 budget decision. No contingency if migration is delayed.</div>
+      <div class="risk-lh"><span class="breach-pill breach-a">Medium</span></div>
+      <div class="risk-imp"><span class="breach-pill breach-r">High</span></div>
+      <div class="risk-owner">CIO / CTO</div>
+      <div class="risk-stat"><span class="badge bm">Monitored</span></div>
+    </div>
+    <div class="risk-row">
+      <div class="risk-ref">VNR-006</div>
+      <div class="risk-vnd">Third-party AI vendors</div>
+      <div class="risk-cat">AI / Compliance</div>
+      <div class="risk-desc">3 production AI models use third-party APIs (OpenAI, Azure Cognitive, Anthropic) with no completed vendor due diligence per draft AI Ethics Framework AIF-001. Data processing rights, output ownership, and sub-processor controls unconfirmed.</div>
+      <div class="risk-lh"><span class="breach-pill breach-a">Medium</span></div>
+      <div class="risk-imp"><span class="breach-pill breach-a">Medium</span></div>
+      <div class="risk-owner">CTO / Legal</div>
+      <div class="risk-stat"><span class="badge bc">Overdue</span></div>
+    </div>
+    <div class="risk-row">
+      <div class="risk-ref">VNR-007</div>
+      <div class="risk-vnd">Mimecast</div>
+      <div class="risk-cat">Rationalisation</div>
+      <div class="risk-desc">R4.7M p.a. Mimecast email security contract may be redundant if Microsoft Defender P2 provides equivalent capability (included in E3 licences). Paying for duplicate capability. Security review outstanding since Mar 2026.</div>
+      <div class="risk-lh"><span class="breach-pill breach-a">Medium</span></div>
+      <div class="risk-imp"><span class="breach-pill breach-a">Medium</span></div>
+      <div class="risk-owner">CISO / CIO</div>
+      <div class="risk-stat"><span class="badge bm">Under Review</span></div>
+    </div>
+    <!-- Medium -->
+    <div class="risk-row">
+      <div class="risk-ref">VNR-008</div>
+      <div class="risk-vnd">Dimension Data</div>
+      <div class="risk-cat">Contract / Renegotiation</div>
+      <div class="risk-desc">R18M p.a. network contract expires Dec 2026. Auto-renewal at current rates without competitive process. RFP required by Oct 2026. Failure to run competitive process forgoes potential R2M p.a. saving.</div>
+      <div class="risk-lh"><span class="breach-pill breach-g">Low</span></div>
+      <div class="risk-imp"><span class="breach-pill breach-a">Medium</span></div>
+      <div class="risk-owner">CIO / Procurement</div>
+      <div class="risk-stat"><span class="badge bm">Planned</span></div>
+    </div>
+  </div>
+
+  <div class="cg" style="margin-bottom:0">
+    <div class="cb0">
+      <div class="st">Vendor risk by category</div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>SLA / Operational risk</span><span style="font-weight:700">3</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:100%;background:var(--rt)"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>Contract / Continuity risk</span><span style="font-weight:700">3</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:100%;background:var(--ot)"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>Concentration risk</span><span style="font-weight:700">2</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:67%;background:var(--at)"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>EoL / Migration risk</span><span style="font-weight:700">1</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:33%;background:var(--navy)"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>AI / Compliance risk</span><span style="font-weight:700">1</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:33%;background:var(--purple)"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>Rationalisation risk</span><span style="font-weight:700">2</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:67%;background:var(--blue)"></div></div>
+      </div>
+    </div>
+    <div class="cb0">
+      <div class="st">Vendor risk governance</div>
+      <div class="stat-row"><span class="stat-label">Risk Committee Chair</span><span class="stat-val">CRO</span></div>
+      <div class="stat-row"><span class="stat-label">Members</span><span class="stat-val">CIO, CFO, CDO, SDM, Legal</span></div>
+      <div class="stat-row"><span class="stat-label">Cadence</span><span class="stat-val">Quarterly</span></div>
+      <div class="stat-row"><span class="stat-label">Last Vendor Risk Review</span><span class="stat-val">Mar 2026</span></div>
+      <div class="stat-row"><span class="stat-label">Next Vendor Risk Review</span><span class="stat-val">Sep 2026</span></div>
+      <div class="stat-row"><span class="stat-label">ARC reporting</span><span class="stat-val">Sep 2026</span></div>
+      <div class="stat-row"><span class="stat-label">Vendor due diligence policy</span><span class="stat-val"><span class="badge bm">Draft (VDP-001)</span></span></div>
+      <div class="stat-row"><span class="stat-label">AI vendor due diligence</span><span class="stat-val"><span class="badge bc">Overdue</span></span></div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ════════════════════════════════════════
+     PANEL 7 — ACTIONS & GOVERNANCE
+═════════════════════════════════════════ -->
+<div class="panel" id="p7">
+
+  <p class="intro">Vendor risk and spend governance actions are sourced from SLA breaches, contract review, risk assessments, spend analysis, and vendor incident reports. The Service Delivery Manager (SDM) is the operational owner of vendor relationships and tracks all actions through to resolution. Critical actions (SLA breach, contract expiry risk, or vendor P1) are escalated to the CIO within 4 business hours and reported at the next TIC meeting.</p>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">Open Actions</div><div class="mv">24</div><div class="ms">All priorities</div></div>
+    <div class="mc"><div class="ml">Critical Actions</div><div class="mv v-r">5</div><div class="ms">CIO / CRO escalated</div></div>
+    <div class="mc"><div class="ml">Overdue Actions</div><div class="mv v-r">3</div><div class="ms">Past agreed date</div></div>
+    <div class="mc"><div class="ml">Actions Closed MTD</div><div class="mv v-g">4</div><div class="ms">Completed</div></div>
+    <div class="mc"><div class="ml">Next TIC Vendor Item</div><div class="mv">16 Jul 2026</div><div class="ms">Oracle decision</div></div>
+    <div class="mc"><div class="ml">CFO / CIO Review</div><div class="mv v-a">5 Jul 2026</div><div class="ms">Vendor cost &amp; risk</div></div>
+  </div>
+
+  <!-- Governance RACI -->
+  <div class="cb">
+    <div class="st">Vendor risk &amp; spend RACI &mdash; accountability by workstream</div>
+    <div class="tw" style="margin-bottom:0">
+      <table class="raci-table">
+        <thead>
+          <tr>
+            <td class="raci-hdr" style="text-align:left;width:200px">Workstream</td>
+            <td class="raci-hdr">CIO</td>
+            <td class="raci-hdr">CFO</td>
+            <td class="raci-hdr">CRO</td>
+            <td class="raci-hdr">SDM</td>
+            <td class="raci-hdr">Legal</td>
+            <td class="raci-hdr">Finance</td>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="raci-lbl">SLA monitoring &amp; breach action</td>
+            <td class="raci-b">C</td><td class="raci-n">I</td><td class="raci-b">C</td>
+            <td class="raci-g">A/R</td><td class="raci-n">I</td><td class="raci-n">I</td>
+          </tr>
+          <tr>
+            <td class="raci-lbl">Contract renewal management</td>
+            <td class="raci-g">A</td><td class="raci-b">C</td><td class="raci-n">I</td>
+            <td class="raci-g">R</td><td class="raci-g">R</td><td class="raci-b">C</td>
+          </tr>
+          <tr>
+            <td class="raci-lbl">Vendor spend tracking</td>
+            <td class="raci-b">C</td><td class="raci-g">A</td><td class="raci-n">I</td>
+            <td class="raci-b">C</td><td class="raci-n">I</td><td class="raci-g">R</td>
+          </tr>
+          <tr>
+            <td class="raci-lbl">Vendor risk assessment</td>
+            <td class="raci-b">C</td><td class="raci-b">C</td><td class="raci-g">A</td>
+            <td class="raci-g">R</td><td class="raci-b">C</td><td class="raci-n">I</td>
+          </tr>
+          <tr>
+            <td class="raci-lbl">Credit claim management</td>
+            <td class="raci-n">I</td><td class="raci-b">C</td><td class="raci-n">I</td>
+            <td class="raci-g">A/R</td><td class="raci-g">R</td><td class="raci-g">R</td>
+          </tr>
+          <tr>
+            <td class="raci-lbl">Vendor due diligence (AI)</td>
+            <td class="raci-b">C</td><td class="raci-n">I</td><td class="raci-b">C</td>
+            <td class="raci-n">I</td><td class="raci-g">A/R</td><td class="raci-n">I</td>
+          </tr>
+          <tr>
+            <td class="raci-lbl">TIC / ARC reporting</td>
+            <td class="raci-g">A/R</td><td class="raci-g">A/R</td><td class="raci-b">C</td>
+            <td class="raci-b">C</td><td class="raci-n">I</td><td class="raci-b">C</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Actions register -->
+  <div class="cb0">
+    <div class="st">Vendor risk &amp; spend actions register &mdash; June 2026</div>
+    <div class="act-row">
+      <div class="act-ref">VND-A01</div>
+      <div class="act-body">
+        <div class="act-title">Netstar &mdash; issue 60-day renewal notice (VNR-003)</div>
+        <div class="act-desc">Fleet telematics contract expires 31 Jul. Notice must be issued today (25 Jun) to avoid automatic lapse. SDM A. van Wyk to send formal notice to Netstar account manager with proposed 12-month extension at 3% increase. Legal to review and co-sign. CIO approval obtained verbally &mdash; confirm in writing. Signed renewal contract target: 15 Jul.</div>
+        <div class="act-meta"><span class="badge bc">Critical &mdash; Today</span><span>A. van Wyk / Legal</span></div>
+      </div>
+    </div>
+    <div class="act-row">
+      <div class="act-ref">VND-A02</div>
+      <div class="act-body">
+        <div class="act-title">Zebra Technologies &mdash; executive escalation call &amp; RCA report (VNR-001)</div>
+        <div class="act-desc">Executive escalation call scheduled 25 Jun with Zebra EMEA VP. Agenda: (1) acknowledge SLA breach severity, (2) request RCA report by 25 Jun EOD, (3) confirm permanent fix timeline for API stability, (4) agree credit claim processing (R12k). If RCA unsatisfactory: initiate contract review and alternative vendor assessment. CTO and SDM to attend.</div>
+        <div class="act-meta"><span class="badge bc">Critical &mdash; Today</span><span>CTO / A. van Wyk</span></div>
+      </div>
+    </div>
+    <div class="act-row">
+      <div class="act-ref">VND-A03</div>
+      <div class="act-body">
+        <div class="act-title">Oracle &mdash; renewal vs AWS RDS migration &mdash; CIO position paper (VNR-002)</div>
+        <div class="act-desc">AWS RDS benchmarking complete 28 Jun. CIO to prepare position paper: (A) Oracle renewal at ~R14.7M p.a. (SLA breach leverage for 5-year deal), (B) AWS RDS migration at R9M p.a. + R1.8M one-off. Paper to CFO by 30 Jun. TIC decision 10 Jul. Board notification if option B. Options include a hybrid: renew short-term while validating AWS RDS as strategic replacement.</div>
+        <div class="act-meta"><span class="badge bc">Critical</span><span class="badge bm">Decision: 10 Jul</span><span>CIO / CFO</span></div>
+      </div>
+    </div>
+    <div class="act-row">
+      <div class="act-ref">VND-A04</div>
+      <div class="act-body">
+        <div class="act-title">Zebra &mdash; alternative label print vendor identification (VNR-001)</div>
+        <div class="act-desc">CHG-8851 will add local print fallback, reducing but not eliminating Zebra dependency. SDM to identify at least one alternative cloud label print API vendor (Honeywell, SATO) for evaluation. RFI to be issued by 31 Jul. Vendor assessment by 31 Aug. Goal: reduce Zebra to non-single-source dependency by Q4 2026.</div>
+        <div class="act-meta"><span class="badge bc">Critical</span><span class="badge bm">RFI: 31 Jul</span><span>A. van Wyk / CTO</span></div>
+      </div>
+    </div>
+    <div class="act-row">
+      <div class="act-ref">VND-A05</div>
+      <div class="act-body">
+        <div class="act-title">Oracle &amp; Zebra &mdash; credit claims processing and financial recovery</div>
+        <div class="act-desc">Oracle credit claim R6k (SLA breach Jun): Finance to process against Aug invoice once formally accepted by Oracle under contract terms. Zebra credit claim R12k (SLA breach Jun): issued with formal breach notice 21 Jun. Both to be confirmed received and accepted by 31 Jul. SDM and Finance to track to closure.</div>
+        <div class="act-meta"><span class="badge bc">Critical</span><span class="badge bm">Due: 31 Jul</span><span>A. van Wyk / Finance</span></div>
+      </div>
+    </div>
+    <div class="act-row">
+      <div class="act-ref">VND-A06</div>
+      <div class="act-body">
+        <div class="act-title">Mimecast vs M365 Defender &mdash; security consolidation assessment (VNR-007)</div>
+        <div class="act-desc">R4.7M p.a. Mimecast contract may be duplicating M365 Defender P2 capability. CISO to complete feature parity assessment by 31 Jul. If Defender is sufficient: Mimecast to be terminated at renewal (Mar 2027). Saving: R4.7M p.a. &mdash; largest single vendor saving opportunity. Assessment must confirm phishing simulation, awareness training, and threat intelligence parity.</div>
+        <div class="act-meta"><span class="badge bh">High</span><span class="badge bm">Due: 31 Jul</span><span>CISO / CIO</span></div>
+      </div>
+    </div>
+    <div class="act-row">
+      <div class="act-ref">VND-A07</div>
+      <div class="act-body">
+        <div class="act-title">AI vendor due diligence &mdash; OpenAI, Azure Cognitive, Anthropic (VNR-006) &mdash; <span class="badge bc">Overdue</span></div>
+        <div class="act-desc">Was due May 2026. CTO and Legal to complete vendor AI risk assessments for 3 API providers. Review scope: data processing agreements, model training rights, output ownership, sub-processor controls, and POPIA adequacy. Overdue by 60 days. AIF-001 will mandate this for all future AI vendor procurement. Extended deadline: 31 Jul 2026.</div>
+        <div class="act-meta"><span class="badge bh">High</span><span class="badge bc">Overdue: May 2026</span><span>CTO / Legal</span></div>
+      </div>
+    </div>
+    <div class="act-row">
+      <div class="act-ref">VND-A08</div>
+      <div class="act-body">
+        <div class="act-title">Collibra data catalogue &mdash; initiate renewal and Phase 2 scope (contract Sep 2026)</div>
+        <div class="act-desc">Collibra annual renewal (R2.4M p.a.) due Sep 2026. CDO to initiate renewal discussions and include Phase 2 scope expansion (3 000 assets target, additional steward licences). Meeting to be set by 31 Jul. Phase 2 expansion will increase licence count &mdash; pricing to be negotiated as part of renewal. Target: signed renewal by 31 Aug.</div>
+        <div class="act-meta"><span class="badge bh">High</span><span class="badge bm">Meeting: 31 Jul</span><span>CDO / A. van Wyk</span></div>
+      </div>
+    </div>
+    <div class="act-row">
+      <div class="act-ref">VND-A09</div>
+      <div class="act-body">
+        <div class="act-title">Dimension Data &mdash; approve RFP scope and issue by Oct 2026 (VNR-008)</div>
+        <div class="act-desc">R18M network managed services contract expires Dec 2026 with 90-day notice required. RFP must issue by Oct 2026. CIO to approve RFP scope by 31 Aug: services in scope, SLA requirements, pricing model, and evaluation criteria. Procurement to issue RFP to at least 3 approved vendors. Evaluation Nov. Award Dec. Target saving: R2M p.a.</div>
+        <div class="act-meta"><span class="badge bh">High</span><span class="badge bm">RFP scope: 31 Aug</span><span>CIO / Procurement</span></div>
+      </div>
+    </div>
+    <div class="act-row">
+      <div class="act-ref">VND-A10</div>
+      <div class="act-body">
+        <div class="act-title">SAP S/4HANA migration decision &mdash; brief TIC on feasibility findings (VNR-005)</div>
+        <div class="act-desc">SAP ECC 6.0 mainstream support ends 2027. CAP-009 feasibility study completes Sep 2026. TIC to be briefed Oct on migration programme go/no-go. Decision gates FY2027 budget. If migration not approved, extended maintenance contract (premium pricing) must be negotiated with SAP by Dec 2026. R120M&ndash;R160M programme if migration approved.</div>
+        <div class="act-meta"><span class="badge bm">Medium</span><span class="badge bm">TIC: Oct 2026</span><span>CIO / CTO</span></div>
+      </div>
+    </div>
+    <div class="act-row">
+      <div class="act-ref">VND-A11</div>
+      <div class="act-body">
+        <div class="act-title">Vendor due diligence policy (VDP-001) &mdash; approve and publish &mdash; <span class="badge bc">Overdue</span></div>
+        <div class="act-desc">Was due Apr 2026. Draft vendor due diligence policy defines: mandatory checks for new vendors above R500k, AI-specific due diligence requirements, POPIA cross-border transfer assessment, and annual review cycle for existing vendors. CRO and CIO to finalise and table at Sep 2026 ARC for approval. Policy required before any new vendor onboarding above threshold.</div>
+        <div class="act-meta"><span class="badge bm">Medium</span><span class="badge bc">Overdue: Apr 2026</span><span>CRO / Legal</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
